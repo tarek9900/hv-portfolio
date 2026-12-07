@@ -8,3 +8,11 @@ npm-debug.log
 .env.*.local
 README.md
 
+
+.env*
+*.pem
+*.key
+.github
+tests
+scripts
+Find Results

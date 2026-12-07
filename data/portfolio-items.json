@@ -1,0 +1,134 @@
+[
+  {
+    "id": "item_801970f7",
+    "title": "cats",
+    "description": "a",
+    "category": "drawing",
+    "media": [
+      "/uploads/art_1775901736215_9b91ae.jpg",
+      "/uploads/art_1775901736221_304f24.jpg",
+      "/uploads/art_1775901736213_7cb592.jpg",
+      "/uploads/art_1775901736217_996d47.jpg",
+      "/uploads/art_1775901736214_73bc91.jpg"
+    ],
+    "displayType": "carousel",
+    "columnLayout": 3,
+    "hero_image": "/uploads/art_1775901736221_304f24.jpg",
+    "thumbnail": "/uploads/art_1775901736221_304f24.jpg",
+    "detail_url": "#",
+    "portfolio_order": 0,
+    "show_in_portfolio": true,
+    "show_on_home": false,
+    "home_order": 0,
+    "home_image": "",
+    "home_image_style": "",
+    "active": true,
+    "slug": "cats",
+    "detail_template": "carousel",
+    "detail_images": [
+      "/uploads/art_1775901736215_9b91ae.jpg",
+      "/uploads/art_1775901736221_304f24.jpg",
+      "/uploads/art_1775901736213_7cb592.jpg",
+      "/uploads/art_1775901736217_996d47.jpg",
+      "/uploads/art_1775901736214_73bc91.jpg"
+    ]
+  },
+  {
+    "id": "item_ba9a6740",
+    "title": "lala",
+    "description": "aaa",
+    "category": "drawing",
+    "media": [
+      "/uploads/art_1775935657061_4fd98b.webp",
+      "/uploads/art_1775935657068_0c202f.webp",
+      "/uploads/art_1775935657077_a0df40.webp",
+      "/uploads/art_1775935657060_27e83b.webp",
+      "/uploads/art_1775935657060_4a5c7d.webp"
+    ],
+    "displayType": "carousel",
+    "columnLayout": 3,
+    "hero_image": "/uploads/art_1775935657077_a0df40.webp",
+    "thumbnail": "/uploads/art_1775935657077_a0df40.webp",
+    "detail_url": "#",
+    "portfolio_order": 0,
+    "show_in_portfolio": true,
+    "show_on_home": true,
+    "home_order": 1,
+    "home_image": "/uploads/art_1775935657068_0c202f.webp",
+    "home_image_style": "",
+    "active": true,
+    "slug": "lala",
+    "detail_template": "carousel",
+    "detail_images": [
+      "/uploads/art_1775935657061_4fd98b.webp",
+      "/uploads/art_1775935657068_0c202f.webp",
+      "/uploads/art_1775935657077_a0df40.webp",
+      "/uploads/art_1775935657060_27e83b.webp",
+      "/uploads/art_1775935657060_4a5c7d.webp"
+    ]
+  },
+  {
+    "id": "item_e55ee063",
+    "title": "2",
+    "description": "",
+    "category": "drawing",
+    "media": [
+      "/uploads/art_1775935106989_3f8b58.webp",
+      "/uploads/art_1775935107065_a91676.webp",
+      "/uploads/art_1775935107047_30c0d7.webp",
+      "/uploads/art_1775935106989_5c1875.webp"
+    ],
+    "displayType": "carousel",
+    "columnLayout": 3,
+    "hero_image": "/uploads/art_1775935106989_5c1875.webp",
+    "thumbnail": "/uploads/art_1775935106989_5c1875.webp",
+    "detail_url": "#",
+    "portfolio_order": 0,
+    "show_in_portfolio": true,
+    "show_on_home": false,
+    "home_order": 0,
+    "home_image": "",
+    "home_image_style": "",
+    "active": true,
+    "slug": "2",
+    "detail_template": "carousel",
+    "detail_images": [
+      "/uploads/art_1775935106989_3f8b58.webp",
+      "/uploads/art_1775935107065_a91676.webp",
+      "/uploads/art_1775935107047_30c0d7.webp",
+      "/uploads/art_1775935106989_5c1875.webp"
+    ]
+  },
+  {
+    "id": "item_ecabc283",
+    "title": "xxx",
+    "description": "",
+    "category": "drawing",
+    "media": [
+      "/uploads/art_1775934273481_da1686.png",
+      "/uploads/art_1775934273478_5fb9bc.png",
+      "/uploads/art_1775934273479_6d857f.png",
+      "/uploads/art_1775934273479_dfb546.png"
+    ],
+    "displayType": "carousel",
+    "columnLayout": 3,
+    "hero_image": "/uploads/art_1775934273478_5fb9bc.png",
+    "thumbnail": "/uploads/art_1775934273478_5fb9bc.png",
+    "detail_url": "#",
+    "portfolio_order": 0,
+    "show_in_portfolio": true,
+    "show_on_home": true,
+    "home_order": 2,
+    "home_image": "/uploads/art_1775934273479_6d857f.png",
+    "home_image_style": "",
+    "active": true,
+    "slug": "xxx",
+    "detail_template": "carousel",
+    "detail_images": [
+      "/uploads/art_1775934273481_da1686.png",
+      "/uploads/art_1775934273478_5fb9bc.png",
+      "/uploads/art_1775934273479_6d857f.png",
+      "/uploads/art_1775934273479_dfb546.png"
+    ]
+  }
+]

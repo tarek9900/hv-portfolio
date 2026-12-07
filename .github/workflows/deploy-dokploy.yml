@@ -1,0 +1,89 @@
+name: Deploy website to Dokploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: heidi-website-production
+  cancel-in-progress: false
+env:
+  IMAGE: api.repoflow.io/benguizat-5295/hv/heidi-next-site
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify secrets
+        env:
+          SERVER_SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          REPOFLOW_TOKEN: ${{ secrets.REPOFLOW_TOKEN }}
+          NEXT_ADMIN_PASSWORD: ${{ secrets.NEXT_ADMIN_PASSWORD }}
+        run: |
+          for name in DOKPLOY_API_KEY REPOFLOW_TOKEN NEXT_ADMIN_PASSWORD SERVER_SSH_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing $name"; exit 1; fi
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --experimental-strip-types --test tests/*.test.mjs
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: api.repoflow.io
+          username: hv-docker-image
+          password: ${{ secrets.REPOFLOW_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: image
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Open authenticated SSH tunnel to Dokploy
+        env:
+          SERVER_SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+          VPS_HOST: ${{ vars.HOSTKEY_PUBLIC_IP || '82.40.56.241' }}
+        run: |
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SERVER_SSH_PRIVATE_KEY" > "$HOME/.ssh/hostkey-ci"
+          cp ci/hostkey_known_hosts "$HOME/.ssh/known_hosts"
+          target=$(ssh -i "$HOME/.ssh/hostkey-ci" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 "kallio-github-actions@$VPS_HOST" \
+            'sudo -n python3 -' < scripts/dokploy-tunnel-target.py)
+          python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$target"
+          ssh -i "$HOME/.ssh/hostkey-ci" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+            -M -S "$RUNNER_TEMP/dokploy-ssh" -fNT \
+            -L "127.0.0.1:13000:$target:3000" "kallio-github-actions@$VPS_HOST"
+      - name: Deploy immutable image to website
+        env:
+          DOKPLOY_URL: http://127.0.0.1:13000
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          REPOFLOW_TOKEN: ${{ secrets.REPOFLOW_TOKEN }}
+          NEXT_ADMIN_PASSWORD: ${{ secrets.NEXT_ADMIN_PASSWORD }}
+          DEPLOY_IMAGE: ${{ env.IMAGE }}@${{ steps.image.outputs.digest }}
+        run: python3 scripts/deploy-dokploy.py
+      - name: Verify website runtime
+        env:
+          DEPLOY_IMAGE: ${{ env.IMAGE }}@${{ steps.image.outputs.digest }}
+        run: |
+          ssh -i "$HOME/.ssh/hostkey-ci" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            kallio-github-actions@82.40.56.241 "sudo -n python3 - '$DEPLOY_IMAGE'" < scripts/verify-runtime.py
+      - name: Close SSH tunnel
+        if: always()
+        run: |
+          if [ -S "$RUNNER_TEMP/dokploy-ssh" ]; then
+            ssh -S "$RUNNER_TEMP/dokploy-ssh" -O exit ignored || true
+          fi
+          rm -f "$HOME/.ssh/hostkey-ci"
