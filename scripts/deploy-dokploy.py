@@ -45,8 +45,11 @@ def main():
     if os.environ.get('DOKPLOY_APPLICATION_ID', app_id) != app_id:
         raise ValueError('Application does not match selected environment')
     image = os.environ['DEPLOY_IMAGE']
-    if not re.fullmatch(r'api\.repoflow\.io/benguizat-5295/hv/heidi-next-site@sha256:[a-f0-9]{64}', image):
-        raise ValueError('Expected an immutable frontend Repoflow image digest')
+    if not re.fullmatch(r'harbor\.kallioops\.fi/hv/heidi-next-site@sha256:[a-f0-9]{64}', image):
+        raise ValueError('Expected an immutable website Harbor image digest')
+    for name in ('HARBOR_USER', 'HARBOR_SECRET'):
+        if not os.environ.get(name):
+            raise ValueError(f'Missing {name}')
     query = urllib.parse.urlencode({'applicationId': app_id})
     app = api('application.one?' + query)
     if app.get('name') != 'website' or app.get('environmentId') != config['environment']:
@@ -77,8 +80,8 @@ def main():
     if any(row.get('status') in ('queued', 'running') for row in deployments):
         raise ValueError('A deployment is already active; wait before starting another')
     api('application.saveDockerProvider', {
-        'applicationId': app_id, 'dockerImage': image, 'username': 'hv-docker-image',
-        'password': os.environ['REPOFLOW_TOKEN'], 'registryUrl': 'api.repoflow.io',
+        'applicationId': app_id, 'dockerImage': image, 'username': os.environ['HARBOR_USER'],
+        'password': os.environ['HARBOR_SECRET'], 'registryUrl': 'harbor.kallioops.fi',
     })
     domains = api('domain.byApplicationId?' + query)
     for host in ('heidivestin.com', 'www.heidivestin.com'):

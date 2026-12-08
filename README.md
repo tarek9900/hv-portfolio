@@ -36,49 +36,33 @@ Open [http://localhost:3000](http://localhost:3000).
 - Optional `PORTFOLIO_DATA_PATH` to override default JSON path
 - Optional `PORTFOLIO_UPLOADS_PATH` to override uploaded files path
 
-## CI/CD to VPS (MicroK8s)
+## CI/CD to Dokploy through Harbor
 
-Deployment files are in `k8s/`:
-- `k8s/namespace.yaml`
-- `k8s/cluster-issuer.yaml`
-- `k8s/deployment.yaml`
-- `k8s/service.yaml`
-- `k8s/ingress.yaml`
+`.github/workflows/deploy-dokploy.yml` runs on pushes to `main` and manual dispatch.
+It tests the app, pushes commit and `latest` tags to
+`harbor.kallioops.fi/hv/heidi-next-site`, then deploys the immutable image digest
+to the existing Dokploy `website` application. Dokploy receives the same robot
+credentials to pull the private image. The robot needs push and pull permissions
+for the Harbor `hv` project.
 
-GitHub Actions workflows:
-- `.github/workflows/ci.yml` (typecheck + build)
-- `.github/workflows/deploy-microk8s.yml` (build image, push to Repoflow, deploy on VPS)
+Configure these in **tarek9900/hv-portfolio**, the separate repository in `next-site`:
 
-### VPS prerequisites
+| Setting | Type | Purpose |
+| --- | --- | --- |
+| `HARBOR_USER` | Variable | Harbor robot username (`robot$hv+github-ci`) |
+| `HARBOR_SECRET` | Secret | Harbor robot token |
+| `DOKPLOY_API_KEY` | Secret | Authenticate deployment requests |
+| `SERVER_SSH_PRIVATE_KEY` | Secret | Private SSH tunnel to Dokploy |
+| `NEXT_ADMIN_PASSWORD` | Secret | Website admin password, at least 16 characters |
 
-Run once on the VPS:
+The robot username is passed through action inputs and environment variables,
+so its `$` is preserved literally. `REPOFLOW_TOKEN` is no longer used.
 
-```bash
-sudo snap install microk8s --classic
-sudo microk8s status --wait-ready
-sudo microk8s enable dns ingress cert-manager
-sudo mkdir -p /var/snap/microk8s/common/heidi/data
-sudo mkdir -p /var/snap/microk8s/common/heidi/uploads
-```
+The Dokploy API remains private. SSH host verification uses `ci/hostkey_known_hosts`.
+The existing `heidi-website-data` volume is mounted at `/data` for portfolio data
+and uploads. Both `heidivestin.com` and `www.heidivestin.com` use HTTPS through
+Dokploy. Runtime verification checks the deployed digest, homepage, writable
+uploads, and rejection of forged admin cookies.
 
-### Required GitHub Secrets
-
-Set these in repository settings:
-- `CLUSTER_IP` (Repository variable)
-- `CLUSTER_SSH_KEY` (Repository secret, private key content for user `github-actions`)
-- `NEXT_ADMIN_PASSWORD`
-- `REPOFLOW_TOKEN` (registry token)
-
-### Domain / ingress
-
-Update host in `k8s/ingress.yaml`:
-- replace `heidi.example.com` with your real domain
-- point your DNS `A` record to the VPS public IP
-
-### HTTPS certificates
-
-TLS is provisioned automatically by cert-manager using Let's Encrypt:
-- Issuer: `k8s/cluster-issuer.yaml` (`letsencrypt-prod`)
-- Ingress secret: `heidivestin-com-tls`
-
-If needed, change the ACME email in `k8s/cluster-issuer.yaml`.
+`.github/workflows/ci.yml` also runs type checking and builds for pull requests.
+The `k8s/` manifests are legacy and are not used by the Dokploy pipeline.
