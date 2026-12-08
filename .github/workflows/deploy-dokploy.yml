@@ -1,4 +1,4 @@
-name: Deploy website to Dokploy
+name: Website test, build and deploy
 on:
   push:
     branches: [main]
@@ -11,28 +11,41 @@ concurrency:
 env:
   IMAGE: harbor.kallioops.fi/hv/heidi-next-site
 jobs:
-  deploy:
+  test:
+    name: Test and typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verify configuration
-        env:
-          SERVER_SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
-          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          HARBOR_USER: ${{ vars.HARBOR_USER }}
-          HARBOR_SECRET: ${{ secrets.HARBOR_SECRET }}
-          NEXT_ADMIN_PASSWORD: ${{ secrets.NEXT_ADMIN_PASSWORD }}
-        run: |
-          for name in DOKPLOY_API_KEY HARBOR_USER HARBOR_SECRET NEXT_ADMIN_PASSWORD SERVER_SSH_PRIVATE_KEY; do
-            if [ -z "${!name}" ]; then echo "::error::Missing $name"; exit 1; fi
-          done
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
-      - run: node --experimental-strip-types --test tests/*.test.mjs
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: node --experimental-strip-types --test tests/*.test.mjs
+      - name: Typecheck
+        run: npx tsc --noEmit --incremental false
+
+  build_push:
+    name: Build and push to Harbor
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Harbor configuration
+        env:
+          HARBOR_USER: ${{ vars.HARBOR_USER }}
+          HARBOR_SECRET: ${{ secrets.HARBOR_SECRET }}
+        run: |
+          for name in HARBOR_USER HARBOR_SECRET; do
+            if [ -z "${!name}" ]; then echo "::error::Missing $name"; exit 1; fi
+          done
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -50,6 +63,27 @@ jobs:
             ${{ env.IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Dokploy and verify
+    needs: build_push
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VPS_HOST: ${{ vars.HOSTKEY_PUBLIC_IP || '82.40.56.241' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify configuration
+        env:
+          SERVER_SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          HARBOR_USER: ${{ vars.HARBOR_USER }}
+          HARBOR_SECRET: ${{ secrets.HARBOR_SECRET }}
+          NEXT_ADMIN_PASSWORD: ${{ secrets.NEXT_ADMIN_PASSWORD }}
+        run: |
+          for name in DOKPLOY_API_KEY HARBOR_USER HARBOR_SECRET NEXT_ADMIN_PASSWORD SERVER_SSH_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing $name"; exit 1; fi
+          done
       - name: Open authenticated SSH tunnel to Dokploy
         env:
           SERVER_SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
@@ -74,14 +108,14 @@ jobs:
           HARBOR_USER: ${{ vars.HARBOR_USER }}
           HARBOR_SECRET: ${{ secrets.HARBOR_SECRET }}
           NEXT_ADMIN_PASSWORD: ${{ secrets.NEXT_ADMIN_PASSWORD }}
-          DEPLOY_IMAGE: ${{ env.IMAGE }}@${{ steps.image.outputs.digest }}
+          DEPLOY_IMAGE: ${{ env.IMAGE }}@${{ needs.build_push.outputs.digest }}
         run: python3 scripts/deploy-dokploy.py
       - name: Verify website runtime
         env:
-          DEPLOY_IMAGE: ${{ env.IMAGE }}@${{ steps.image.outputs.digest }}
+          DEPLOY_IMAGE: ${{ env.IMAGE }}@${{ needs.build_push.outputs.digest }}
         run: |
           ssh -i "$HOME/.ssh/hostkey-ci" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            kallio-github-actions@82.40.56.241 "sudo -n python3 - '$DEPLOY_IMAGE'" < scripts/verify-runtime.py
+            "kallio-github-actions@$VPS_HOST" "sudo -n python3 - '$DEPLOY_IMAGE'" < scripts/verify-runtime.py
       - name: Close SSH tunnel
         if: always()
         run: |

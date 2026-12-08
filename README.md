@@ -39,7 +39,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## CI/CD to Dokploy through Harbor
 
 `.github/workflows/deploy-dokploy.yml` runs on pushes to `main` and manual dispatch.
-It tests the app, pushes commit and `latest` tags to
+Three dependent jobs test and typecheck the app, build and push commit and `latest` tags to
 `harbor.kallioops.fi/hv/heidi-next-site`, then deploys the immutable image digest
 to the existing Dokploy `website` application. Dokploy receives the same robot
 credentials to pull the private image. The robot needs push and pull permissions
@@ -64,5 +64,9 @@ and uploads. Both `heidivestin.com` and `www.heidivestin.com` use HTTPS through
 Dokploy. Runtime verification checks the deployed digest, homepage, writable
 uploads, and rejection of forged admin cookies.
 
-`.github/workflows/ci.yml` also runs type checking and builds for pull requests.
+Deployment is gated on successful tests and the image build, and the build job passes its
+exact Harbor digest to the deployment job. Only `main` can publish and deploy.
+
+`.github/workflows/ci.yml` runs tests, type checking and builds for pull requests;
+it does not publish images or deploy.
 The `k8s/` manifests are legacy and are not used by the Dokploy pipeline.
