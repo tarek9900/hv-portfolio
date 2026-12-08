@@ -70,3 +70,32 @@ exact Harbor digest to the deployment job. Only `main` can publish and deploy.
 `.github/workflows/ci.yml` runs tests, type checking and builds for pull requests;
 it does not publish images or deploy.
 The `k8s/` manifests are legacy and are not used by the Dokploy pipeline.
+
+## Garage photo storage
+
+Production uploads use the private Garage bucket `heidi-photos` via
+`http://kallio-garage:3900` on `dokploy-network`. The app uses S3 path-style
+requests in region `garage`. The bucket is private; the website serves image
+bytes at the existing `/uploads/<filename>` URLs. New uploads go only to Garage.
+Missing Garage objects fall back to older local files; storage failures return
+503 rather than silently saving to disk. Uploads are limited to 20 MB.
+
+Dokploy deployment sets `PORTFOLIO_STORAGE=garage` and
+`GARAGE_CONFIG_FILE=/data/.garage-storage.json`. The credential file is provisioned
+on the VPS, owned by the app's UID 1000 with mode 0400 in `heidi-website-data`.
+It contains `endpoint`, `region`, `bucket`, `accessKeyId`, and `secretAccessKey`.
+It must never be committed, served publicly, or printed in logs. The key has
+read/write access only to `heidi-photos`, without bucket administration rights.
+No additional GitHub secrets are required. The root recovery copy is at
+`/etc/garage/heidi-storage.json`.
+
+Runtime verification performs an authenticated Garage write/read/checksum test,
+then migrates legacy photos with `node scripts/garage-maintenance.mjs migrate`.
+Migration verifies SHA-256 after upload, skips identical objects, refuses to
+overwrite different objects, and retains every local original. It is safe to rerun.
+Development defaults to local storage unless `PORTFOLIO_STORAGE=garage` is set.
+
+Garage object data and metadata persist under `/srv/garage`, mounted at
+`/var/lib/garage`. Back up `/srv/garage`, `/etc/garage`, and the website's
+`heidi-website-data` volume (including portfolio JSON and the credential file).
+Off-site backups are not configured; Garage currently runs on the same VPS.

@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { MAX_UPLOAD_BYTES, saveUpload } from "@/lib/upload-storage";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
 
@@ -12,10 +11,6 @@ const typeToExtension: Record<string, string> = {
   "image/webp": "webp",
   "image/gif": "gif"
 };
-
-function uploadsDir(): string {
-  return process.env.PORTFOLIO_UPLOADS_PATH || path.resolve(process.cwd(), "public", "uploads");
-}
 
 export async function POST(request: NextRequest) {
   if (!(await isAdminAuthenticated())) {
@@ -29,18 +24,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "File is required" }, { status: 400 });
   }
 
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ message: "Photos must be 20 MB or smaller" }, { status: 413 });
+  }
+
   const extension = typeToExtension[file.type];
   if (!extension) {
     return NextResponse.json({ message: "Only image uploads are allowed" }, { status: 400 });
   }
 
   const fileName = `art_${Date.now()}_${randomUUID().slice(0, 6)}.${extension}`;
-  const uploadDir = uploadsDir();
-  const targetPath = path.join(uploadDir, fileName);
   const bytes = Buffer.from(await file.arrayBuffer());
 
-  await fs.mkdir(uploadDir, { recursive: true });
-  await fs.writeFile(targetPath, bytes);
+  try {
+    await saveUpload(fileName, bytes, file.type);
+  } catch {
+    return NextResponse.json({ message: "Photo storage unavailable; please retry" }, { status: 503 });
+  }
 
   return NextResponse.json({ path: `/uploads/${fileName}` });
 }

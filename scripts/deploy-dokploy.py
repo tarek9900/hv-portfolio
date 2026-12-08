@@ -60,7 +60,8 @@ def main():
     if len(password) < 16 or '\n' in password or '\r' in password:
         raise ValueError('NEXT_ADMIN_PASSWORD must be a single-line secret of at least 16 characters')
     defaults = {'NEXT_ADMIN_PASSWORD': password, 'PORTFOLIO_DATA_PATH': '/data/portfolio-items.json',
-                'PORTFOLIO_UPLOADS_PATH': '/data/uploads'}
+                'PORTFOLIO_UPLOADS_PATH': '/data/uploads', 'PORTFOLIO_STORAGE': 'garage',
+                'GARAGE_CONFIG_FILE': '/data/.garage-storage.json'}
     retained = [line for line in runtime.splitlines() if line.split('=', 1)[0] not in defaults]
     api('application.saveEnvironment', {
         'applicationId': app_id, 'env': '\n'.join(retained + [key + '=' + value for key, value in defaults.items()]) + '\n',

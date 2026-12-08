@@ -14,5 +14,6 @@ README.md
 *.key
 .github
 tests
-scripts
+scripts/*
+!scripts/garage-maintenance.mjs
 Find Results

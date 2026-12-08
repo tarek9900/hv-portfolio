@@ -8,8 +8,8 @@ import time
 SERVICE = 'heidivestin-website-hoee4x'
 expected = sys.argv[1]
 
-def docker(*args):
-    return subprocess.check_output(['docker', *args], text=True, timeout=30)
+def docker(*args, timeout=30):
+    return subprocess.check_output(['docker', *args], text=True, timeout=timeout)
 
 probe = """
 (async () => {
@@ -34,6 +34,8 @@ for _ in range(60):
         mounts = container.get('Mounts', [])
         if not any(m.get('Destination') == '/data' and m.get('Type') == 'volume' and m.get('Name') == 'heidi-website-data' for m in mounts):
             raise SystemExit('Persistent /data volume missing')
+        print(docker('exec', cid, 'node', 'scripts/garage-maintenance.mjs', 'check', timeout=60).strip())
+        print(docker('exec', cid, 'node', 'scripts/garage-maintenance.mjs', 'migrate', timeout=600).strip())
         try:
             print(docker('exec', cid, 'node', '-e', probe).strip())
             sys.exit(0)

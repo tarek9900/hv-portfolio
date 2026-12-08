@@ -1,5 +1,4 @@
-import fs from "node:fs/promises";
-import path from "node:path";
+import { readUpload, validUploadName } from "@/lib/upload-storage";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -12,23 +11,19 @@ const mimeByExt: Record<string, string> = {
   gif: "image/gif"
 };
 
-function uploadsDir(): string {
-  return process.env.PORTFOLIO_UPLOADS_PATH || path.resolve(process.cwd(), "public", "uploads");
-}
-
 type Context = {
   params: Promise<{ filename: string }>;
 };
 
 export async function GET(_: NextRequest, context: Context) {
   const { filename } = await context.params;
-  const safeName = path.basename(filename);
-  const filePath = path.join(uploadsDir(), safeName);
-  const extension = safeName.split(".").pop()?.toLowerCase() || "";
+  if (!validUploadName(filename)) return NextResponse.json({ message: "Not found" }, { status: 404 });
+  const extension = filename.split(".").pop()?.toLowerCase() || "";
 
   try {
-    const content = await fs.readFile(filePath);
-    return new NextResponse(content, {
+    const content = await readUpload(filename);
+    if (!content) return NextResponse.json({ message: "Not found" }, { status: 404 });
+    return new NextResponse(new Uint8Array(content), {
       status: 200,
       headers: {
         "Content-Type": mimeByExt[extension] || "application/octet-stream",
@@ -36,7 +31,7 @@ export async function GET(_: NextRequest, context: Context) {
       }
     });
   } catch {
-    return NextResponse.json({ message: "Not found" }, { status: 404 });
+    return NextResponse.json({ message: "Photo storage unavailable" }, { status: 503 });
   }
 }
 

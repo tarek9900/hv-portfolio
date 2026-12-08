@@ -24,6 +24,7 @@ COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/next.config.ts ./next.config.ts
 COPY --from=builder /app/data ./data
+COPY --from=builder /app/scripts/garage-maintenance.mjs ./scripts/garage-maintenance.mjs
 
 # Seed a new named volume; Docker preserves existing volume contents on redeploy.
 COPY --from=builder /app/data/portfolio-items.json /data/portfolio-items.json
