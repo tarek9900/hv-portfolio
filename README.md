@@ -49,7 +49,7 @@ Configure these in **tarek9900/hv-portfolio**, the separate repository in `next-
 
 | Setting | Type | Purpose |
 | --- | --- | --- |
-| `HARBOR_USER` | Variable | Harbor robot username (`robot$hv+github-ci`) |
+| `HARBOR_USER` | Optional variable | Overrides the default robot username `robot$hv+github-ci` |
 | `HARBOR_SECRET` | Secret | Harbor robot token |
 | `DOKPLOY_API_KEY` | Secret | Authenticate deployment requests |
 | `SERVER_SSH_PRIVATE_KEY` | Secret | Private SSH tunnel to Dokploy |
