@@ -16,7 +16,7 @@ type ProjectDraft = {
   heroImage: string;
   displayType: ArtworkDisplayType;
   columnLayout: ArtworkColumnLayout;
-  portfolio_order: number;
+  portfolio_order: string;
   show_in_portfolio: boolean;
   active: boolean;
 };
@@ -30,7 +30,7 @@ const emptyDraft: ProjectDraft = {
   heroImage: "",
   displayType: "single",
   columnLayout: 3,
-  portfolio_order: 0,
+  portfolio_order: "0",
   show_in_portfolio: true,
   active: false
 };
@@ -71,7 +71,7 @@ function toDraft(item: ArtworkItem): ProjectDraft {
     heroImage: resolveHeroImage(media, item.hero_image || item.thumbnail || ""),
     displayType: item.displayType || (item.detail_template === "carousel" ? "carousel" : "single"),
     columnLayout: item.columnLayout || (item.detail_template === "gallery4" ? 4 : item.detail_template === "single" ? 1 : 3),
-    portfolio_order: item.portfolio_order,
+    portfolio_order: String(item.portfolio_order),
     show_in_portfolio: item.show_in_portfolio,
     active: item.active
   };
@@ -95,12 +95,8 @@ function toApiPayload(draft: ProjectDraft, publish: boolean): Record<string, unk
     detail_images: media,
     detail_template: draft.displayType === "carousel" ? "carousel" : "single",
     detail_url: "",
-    portfolio_order: draft.portfolio_order,
+    portfolio_order: Number(draft.portfolio_order),
     show_in_portfolio: draft.show_in_portfolio,
-    show_on_home: false,
-    home_order: 0,
-    home_image: "",
-    home_image_style: "",
     active: publish
   };
 }
@@ -387,6 +383,11 @@ export default function AdminPage() {
       return;
     }
 
+    if (!draft.portfolio_order.trim() || !Number.isFinite(Number(draft.portfolio_order))) {
+      setError("Enter a number for portfolio order");
+      return;
+    }
+
     setSaving(true);
     setError("");
     setNotice("");
@@ -529,6 +530,18 @@ export default function AdminPage() {
               />
             </label>
 
+            <label className="mt-3 block text-sm text-zinc-700">
+              Portfolio order
+              <input
+                type="number"
+                value={draft.portfolio_order}
+                onChange={(event) => setDraft((prev) => ({ ...prev, portfolio_order: event.target.value }))}
+                aria-describedby="portfolio-order-help"
+                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+              />
+              <span id="portfolio-order-help" className="text-xs text-zinc-500">Lower numbers appear first.</span>
+            </label>
+
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <label className="text-sm text-zinc-700">
                 Category
@@ -646,7 +659,7 @@ export default function AdminPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-zinc-900">{item.title}</h3>
-                    <p className="text-xs text-zinc-500">{item.category} • {item.displayType || "single"} • {item.columnLayout || 3} cols</p>
+                    <p className="text-xs text-zinc-500">Order {item.portfolio_order} • {item.category} • {item.displayType || "single"} • {item.columnLayout || 3} cols</p>
                   </div>
                   <span className={`rounded-full px-2 py-1 text-xs font-medium ${item.active ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-600"}`}>
                     {item.active ? "Published" : "Draft"}
