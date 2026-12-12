@@ -63,7 +63,7 @@ function slugify(value: string): string {
 }
 
 export function buildArtworkPayload(input: Record<string, unknown>, current?: ArtworkItem): ArtworkItem {
-  const description = asString(input.description) || current?.description || "";
+  const description = typeof input.description === "string" ? input.description.trim() : current?.description ?? "";
   const fallbackDisplayType: ArtworkDisplayType = current?.displayType || "single";
   const displayType = asDisplayType(input.displayType, fallbackDisplayType);
   const columnLayout = asColumnLayout(input.columnLayout, current?.columnLayout || 1);
