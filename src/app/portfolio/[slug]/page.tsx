@@ -63,12 +63,14 @@ export default async function PortfolioDetailPage({ params, searchParams }: Deta
               ← Back to portfolio
             </a>
           </div>
-          {item.description && (
-            <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{item.description}</p>
-          )}
         </div>
 
         {renderTemplate(item)}
+        {item.description && (
+          <div className="container">
+            <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{item.description}</p>
+          </div>
+        )}
       </main>
 
       <LegacyFooter />
