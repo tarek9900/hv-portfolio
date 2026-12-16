@@ -600,7 +600,22 @@ body {
   overflow: hidden;
 }
 
-.portfolio-grid .pro-img img {
+.portfolio-area :is(.three-column, .four-column).hover-st3 {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.portfolio-area :is(.three-column, .four-column).hover-st3 .pro-img {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+
+.portfolio-area :is(.three-column, .four-column) .pro-img > a {
+  display: block;
+  height: 100%;
+}
+
+.portfolio-area :is(.three-column, .four-column) .pro-img img {
   width: 100%;
   height: 100%;
   display: block;
