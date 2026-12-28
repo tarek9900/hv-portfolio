@@ -77,6 +77,32 @@ function toDraft(item: ArtworkItem): ProjectDraft {
   };
 }
 
+function ProjectPhotos({ item }: { item: ArtworkItem }) {
+  const media = item.media?.length ? item.media : item.detail_images;
+  const photos = [item.hero_image || item.thumbnail || "", ...media]
+    .filter(Boolean)
+    .map(normalizeImagePath);
+  const samples = Array.from(new Set(photos)).slice(0, 4);
+
+  if (!samples.length) {
+    return <p className="mt-3 text-xs text-zinc-500">No photos yet</p>;
+  }
+
+  return (
+    <div className="mt-3 grid grid-cols-4 gap-2">
+      {samples.map((src, index) => (
+        <img
+          key={src}
+          src={src}
+          alt={`${item.title} preview ${index + 1}`}
+          loading="lazy"
+          className="aspect-square w-full rounded-md object-cover"
+        />
+      ))}
+    </div>
+  );
+}
+
 function toApiPayload(draft: ProjectDraft, publish: boolean): Record<string, unknown> {
   const media = draft.media.filter(Boolean);
   const heroImage = resolveHeroImage(media, draft.heroImage);
@@ -666,6 +692,7 @@ export default function AdminPage() {
                   </span>
                 </div>
 
+                <ProjectPhotos item={item} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
