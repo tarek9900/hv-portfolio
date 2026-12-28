@@ -1,84 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import type { ArtworkItem } from "@/lib/types";
 
+import { uniqueImages, type HomePhoto } from "@/lib/home-photos";
+
 type AuthState = "loading" | "authenticated" | "anonymous";
-type SlotKey = "first" | "second";
-
-type HomeSlot = {
-  projectId: string;
-  image: string;
-};
-
-type HomeState = {
-  first: HomeSlot;
-  second: HomeSlot;
-};
-
-const emptySlot: HomeSlot = { projectId: "", image: "" };
-
 function normalizeImagePath(value: string): string {
   if (!value) return "";
   if (value.startsWith("http://") || value.startsWith("https://")) return value;
   return value.startsWith("/") ? value : `/${value}`;
 }
 
-function uniqueImages(item: ArtworkItem | undefined): string[] {
-  if (!item) return [];
-  const candidates = [item.hero_image, item.thumbnail, ...(item.media ?? []), ...(item.detail_images ?? [])]
-    .map((entry) => (entry || "").trim())
-    .filter(Boolean);
-  return Array.from(new Set(candidates));
-}
-
-function initialHomeState(items: ArtworkItem[]): HomeState {
-  const featured = [...items]
-    .filter((item) => item.active && item.show_on_home)
-    .sort((a, b) => a.home_order - b.home_order || a.portfolio_order - b.portfolio_order);
-
-  const first = featured[0];
-  const second = featured[1];
-
-  return {
-    first: first
-      ? {
-          projectId: first.id,
-          image: first.home_image || first.hero_image || first.thumbnail || first.media?.[0] || ""
-        }
-      : emptySlot,
-    second: second
-      ? {
-          projectId: second.id,
-          image: second.home_image || second.hero_image || second.thumbnail || second.media?.[0] || ""
-        }
-      : emptySlot
-  };
-}
-
 export default function AdminHomePage() {
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [password, setPassword] = useState("");
   const [items, setItems] = useState<ArtworkItem[]>([]);
-  const [home, setHome] = useState<HomeState>({ first: emptySlot, second: emptySlot });
+  const [home, setHome] = useState<HomePhoto[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const sortedItems = useMemo(
-    () => [...items].sort((a, b) => a.portfolio_order - b.portfolio_order || a.title.localeCompare(b.title)),
-    [items]
-  );
-
   async function loadItems() {
-    const response = await fetch("/api/admin/items", { cache: "no-store" });
+    const response = await fetch("/api/admin/home", { cache: "no-store" });
     if (!response.ok) {
       throw new Error("Could not load projects");
     }
-    const data = (await response.json()) as { items: ArtworkItem[] };
+    const data = (await response.json()) as { items: ArtworkItem[]; photos: HomePhoto[] };
     setItems(data.items);
-    setHome(initialHomeState(data.items));
+    setHome(data.photos);
   }
 
   useEffect(() => {
@@ -95,8 +46,8 @@ export default function AdminHomePage() {
           return;
         }
 
-        setAuthState("authenticated");
         await loadItems();
+        if (!cancelled) setAuthState("authenticated");
       } catch {
         if (!cancelled) setAuthState("anonymous");
       }
@@ -108,24 +59,21 @@ export default function AdminHomePage() {
     };
   }, []);
 
-  function syncSlot(slot: SlotKey, projectId: string) {
-    const selected = sortedItems.find((item) => item.id === projectId);
-    const images = uniqueImages(selected);
-
-    setHome((prev) => ({
-      ...prev,
-      [slot]: {
-        projectId,
-        image: images[0] || ""
-      }
-    }));
+  function changePhotos(next: HomePhoto[]) {
+    setNotice("");
+    setError("");
+    setHome(next);
   }
 
-  function updateSlotImage(slot: SlotKey, image: string) {
-    setHome((prev) => ({
-      ...prev,
-      [slot]: { ...prev[slot], image }
-    }));
+  function replacePhoto(index: number, photo: HomePhoto) {
+    changePhotos(home.map((entry, i) => i === index ? photo : entry));
+  }
+
+  function movePhoto(index: number, destination: number) {
+    const next = [...home];
+    const [photo] = next.splice(index, 1);
+    next.splice(destination, 0, photo);
+    changePhotos(next);
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -144,26 +92,20 @@ export default function AdminHomePage() {
     }
 
     setPassword("");
-    setAuthState("authenticated");
-    await loadItems();
+    try {
+      await loadItems();
+      setAuthState("authenticated");
+    } catch {
+      setError("Could not load homepage photos. Please try again.");
+    }
   }
 
   async function handleSave() {
     setError("");
     setNotice("");
 
-    if (!home.first.projectId || !home.second.projectId) {
-      setError("Select both first and second homepage photos.");
-      return;
-    }
-
-    if (home.first.projectId === home.second.projectId) {
-      setError("First and second photos must use two different projects.");
-      return;
-    }
-
-    if (!home.first.image || !home.second.image) {
-      setError("Select an image for both slots.");
+    if (home.some((photo) => !photo.image)) {
+      setError("Select an image for every photo or remove the empty slots.");
       return;
     }
 
@@ -178,7 +120,6 @@ export default function AdminHomePage() {
         throw new Error("Homepage update failed");
       }
 
-      await loadItems();
       setNotice("Homepage photos updated.");
     } catch {
       setError("Could not save homepage photos.");
@@ -212,24 +153,29 @@ export default function AdminHomePage() {
     );
   }
 
-  function renderSlot(slot: SlotKey, title: string) {
-    const value = home[slot];
-    const selectedProject = sortedItems.find((item) => item.id === value.projectId);
+  function renderSlot(value: HomePhoto, slot: number) {
+    const title = `Photo ${slot + 1}`;
+    const selectedProject = items.find((item) => item.id === value.projectId);
     const imageOptions = uniqueImages(selectedProject);
 
     return (
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <div key={slot} className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold text-zinc-900">{title}</h2>
 
         <label className="mt-4 block text-sm text-zinc-700">
           Project
           <select
             value={value.projectId}
-            onChange={(event) => syncSlot(slot, event.target.value)}
+            onChange={(event) => {
+              const projectId = event.target.value;
+              const images = uniqueImages(items.find((item) => item.id === projectId));
+              const image = images.find((src) => !home.some((photo) => photo.image === src));
+              replacePhoto(slot, { projectId, image: image || images[0] || "" });
+            }}
             className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
           >
             <option value="">Select project</option>
-            {sortedItems.map((item) => (
+            {items.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.title} ({item.category})
               </option>
@@ -241,7 +187,7 @@ export default function AdminHomePage() {
           Photo
           <select
             value={value.image}
-            onChange={(event) => updateSlotImage(slot, event.target.value)}
+            onChange={(event) => replacePhoto(slot, { ...value, image: event.target.value })}
             disabled={!value.projectId}
             className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 disabled:bg-zinc-100"
           >
@@ -256,12 +202,20 @@ export default function AdminHomePage() {
 
         <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
           {value.image ? (
-            <img src={normalizeImagePath(value.image)} alt={`${title} preview`} className="aspect-[16/10] w-full rounded-lg object-cover" />
+            <img src={normalizeImagePath(value.image)} alt={`${title} preview`} className="aspect-[3/2] w-full rounded-lg object-cover" />
           ) : (
-            <div className="grid aspect-[16/10] w-full place-items-center rounded-lg border border-dashed border-zinc-300 text-sm text-zinc-500">
+            <div className="grid aspect-[3/2] w-full place-items-center rounded-lg border border-dashed border-zinc-300 text-sm text-zinc-500">
               No image selected
             </div>
           )}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          <button type="button" disabled={slot === 0} onClick={() => movePhoto(slot, slot - 1)}
+            className="disabled:opacity-30" aria-label={`Move ${title} earlier`}>← Earlier</button>
+          <button type="button" disabled={slot === home.length - 1} onClick={() => movePhoto(slot, slot + 1)}
+            className="disabled:opacity-30" aria-label={`Move ${title} later`}>Later →</button>
+          <button type="button" className="ml-auto text-red-600" aria-label={`Remove ${title}`}
+            onClick={() => changePhotos(home.filter((_, i) => i !== slot))}>Remove</button>
         </div>
       </div>
     );
@@ -273,7 +227,7 @@ export default function AdminHomePage() {
         <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
           <div>
             <h1 className="text-2xl font-semibold text-zinc-900">Homepage Photos</h1>
-            <p className="mt-1 text-sm text-zinc-500">Pick the first and second image displayed on the home page.</p>
+            <p className="mt-1 text-sm text-zinc-500">Choose photos from published projects and arrange them in display order.</p>
           </div>
           <Link href="/admin" className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100">
             Back to projects
@@ -283,12 +237,19 @@ export default function AdminHomePage() {
         {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p> : null}
         {error ? <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          {renderSlot("first", "1st Photo")}
-          {renderSlot("second", "2nd Photo")}
-        </div>
+        <fieldset disabled={saving} className="grid min-w-0 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {home.map(renderSlot)}
+        </fieldset>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => changePhotos([...home, { projectId: "", image: "" }])}
+            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100"
+          >
+            Add photo
+          </button>
           <button
             type="button"
             onClick={() => void handleSave()}

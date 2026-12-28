@@ -1,3 +1,4 @@
+import { defaultPhotos, validPhoto, type HomePhoto } from "./home-photos";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -281,15 +282,30 @@ export async function getPortfolioItems(): Promise<ArtworkItem[]> {
   return items.filter((item) => item.active && item.show_in_portfolio);
 }
 
-export async function getFeaturedItems(limit = 2): Promise<ArtworkItem[]> {
-  const items = await readPortfolioItems();
-  return items
-    .filter((item) => item.active && item.show_on_home)
-    .sort((a, b) => {
-      if (a.home_order !== b.home_order) {
-        return a.home_order - b.home_order;
-      }
-      return a.portfolio_order - b.portfolio_order;
-    })
-    .slice(0, limit);
+function homePath() {
+  return path.join(path.dirname(dataPath()), "homepage-photos.json");
+}
+
+export async function readHomePhotos(items: ArtworkItem[]): Promise<HomePhoto[]> {
+  let raw: string;
+  try {
+    raw = await fs.readFile(homePath(), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return defaultPhotos(items);
+  }
+  const saved: HomePhoto[] = JSON.parse(raw);
+  return saved.filter((photo) => validPhoto(photo, items));
+}
+
+export async function writeHomePhotos(photos: HomePhoto[]) {
+  const target = homePath();
+  const temp = target + "." + randomUUID();
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  try {
+    await fs.writeFile(temp, JSON.stringify(photos, null, 2));
+    await fs.rename(temp, target);
+  } finally {
+    await fs.rm(temp, { force: true });
+  }
 }
