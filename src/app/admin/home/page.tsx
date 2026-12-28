@@ -169,35 +169,13 @@ export default function AdminHomePage() {
 
     setSaving(true);
     try {
-      const updates = sortedItems.map((item) => {
-        if (item.id === home.first.projectId) {
-          return {
-            id: item.id,
-            payload: { show_on_home: true, home_order: 1, home_image: home.first.image }
-          };
-        }
-        if (item.id === home.second.projectId) {
-          return {
-            id: item.id,
-            payload: { show_on_home: true, home_order: 2, home_image: home.second.image }
-          };
-        }
-        return {
-          id: item.id,
-          payload: { show_on_home: false, home_order: 0 }
-        };
+      const response = await fetch("/api/admin/home", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(home)
       });
-
-      // Sequential writes prevent overlapping JSON file writes on disk.
-      for (const entry of updates) {
-        const response = await fetch(`/api/admin/items/${entry.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(entry.payload)
-        });
-        if (!response.ok) {
-          throw new Error(`Failed updating item ${entry.id}`);
-        }
+      if (!response.ok) {
+        throw new Error("Homepage update failed");
       }
 
       await loadItems();

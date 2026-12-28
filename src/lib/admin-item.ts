@@ -63,6 +63,7 @@ function slugify(value: string): string {
 }
 
 export function buildArtworkPayload(input: Record<string, unknown>, current?: ArtworkItem): ArtworkItem {
+  const category = asString(input.category);
   const description = typeof input.description === "string" ? input.description.trim() : current?.description ?? "";
   const fallbackDisplayType: ArtworkDisplayType = current?.displayType || "single";
   const displayType = asDisplayType(input.displayType, fallbackDisplayType);
@@ -105,7 +106,7 @@ export function buildArtworkPayload(input: Record<string, unknown>, current?: Ar
     slug,
     title,
     description,
-    category: asString(input.category) === "sculptures" ? "sculptures" : "drawing",
+    category: category === "sculptures" || category === "drawing" ? category : current?.category ?? "drawing",
     media,
     displayType,
     columnLayout,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { ArtworkColumnLayout, ArtworkDisplayType, ArtworkItem } from "@/lib/types";
 
 type AuthState = "loading" | "authenticated" | "anonymous";
@@ -276,6 +276,7 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [items, setItems] = useState<ArtworkItem[]>([]);
   const [draft, setDraft] = useState<ProjectDraft>(emptyDraft);
+  const titleInput = useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -292,6 +293,12 @@ export default function AdminPage() {
     if (!response.ok) throw new Error("Could not load projects");
     const data = (await response.json()) as { items: ArtworkItem[] };
     setItems(data.items);
+    const editId = new URLSearchParams(window.location.search).get("edit");
+    const target = data.items.find((item) => item.id === editId);
+    if (target) {
+      setEditingId(target.id);
+      setDraft(toDraft(target));
+    }
   }
 
   useEffect(() => {
@@ -341,7 +348,6 @@ export default function AdminPage() {
       setDraft(toDraft(target));
     }
 
-    syncFromUrl();
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, [items]);
@@ -445,21 +451,38 @@ export default function AdminPage() {
     }
   }
 
-  async function deleteProject(id: string) {
-    if (!window.confirm("Delete this project?")) return;
-
-    const response = await fetch(`/api/admin/items/${id}`, { method: "DELETE" });
-    if (!response.ok) {
-      setError("Delete failed");
-      return;
-    }
-
-    setNotice("Project deleted.");
-    await loadItems();
-    if (editingId === id) {
+  function startProject() {
+    if (editingId) {
       setEditingId(null);
       setDraft(emptyDraft);
-      setEditorUrl(null, "replace");
+      setEditorUrl(null, "push");
+    }
+    setError("");
+    setNotice("");
+    titleInput.current?.focus();
+  }
+
+  async function deleteProject(item: ArtworkItem) {
+    if (!window.confirm(`Delete “${item.title}”? This cannot be undone.`)) return;
+
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/items/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Delete failed");
+
+      setItems((previous) => previous.filter((project) => project.id !== item.id));
+      if (editingId === item.id) {
+        setEditingId(null);
+        setDraft(emptyDraft);
+        setEditorUrl(null);
+      }
+      setNotice("Project deleted.");
+    } catch {
+      setError("Could not delete the project. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -530,6 +553,7 @@ export default function AdminPage() {
               <label className="text-sm text-zinc-700">
                 Title
                 <input
+                  ref={titleInput}
                   value={draft.title}
                   onChange={(event) => setDraft((prev) => ({ ...prev, title: event.target.value }))}
                   className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
@@ -657,7 +681,7 @@ export default function AdminPage() {
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || uploading}
                 onClick={() => void saveProject(false)}
                 className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-60"
               >
@@ -665,7 +689,7 @@ export default function AdminPage() {
               </button>
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || uploading}
                 onClick={() => void saveProject(true)}
                 className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
               >
@@ -678,7 +702,18 @@ export default function AdminPage() {
         </div>
 
         <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-zinc-900">Projects ({sortedItems.length})</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-zinc-900">Projects ({sortedItems.length})</h2>
+            <button
+              type="button"
+              disabled={saving || uploading}
+              onClick={startProject}
+              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
+            >
+              Add project
+            </button>
+          </div>
+          {items.length === 0 && <p className="mt-3 text-sm text-zinc-500">No projects yet.</p>}
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {sortedItems.map((item) => (
               <article key={item.id} className="rounded-xl border border-zinc-200 p-3">
@@ -696,6 +731,7 @@ export default function AdminPage() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
+                    disabled={saving || uploading}
                     onClick={() => {
                       setEditingId(item.id);
                       setDraft(toDraft(item));
@@ -708,7 +744,8 @@ export default function AdminPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => void deleteProject(item.id)}
+                    disabled={saving || uploading}
+                    onClick={() => void deleteProject(item)}
                     className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
                   >
                     Delete
