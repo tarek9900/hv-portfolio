@@ -706,17 +706,14 @@ body {
 }
 
 .artwork-detail .artwork-description {
-  padding-block: clamp(24px, 4vw, 40px);
+  padding-top: 20px;
+  padding-bottom: clamp(24px, 4vw, 40px);
 }
 
 .artwork-description p {
   margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.site-shell.artwork-page {
-  min-height: auto;
 }
 
 .artwork-header {
