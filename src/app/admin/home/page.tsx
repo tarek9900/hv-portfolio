@@ -1,5 +1,6 @@
 "use client";
 
+import { ArtworkPhoto } from "@/components/artwork-photo";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import type { ArtworkItem } from "@/lib/types";
@@ -202,7 +203,7 @@ export default function AdminHomePage() {
 
         <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
           {value.image ? (
-            <img src={normalizeImagePath(value.image)} alt={`${title} preview`} className="aspect-[3/2] w-full rounded-lg object-cover" />
+            <ArtworkPhoto sizes="(max-width: 575px) 100vw, 350px" src={normalizeImagePath(value.image)} alt={`${title} preview`} className="aspect-[3/2] w-full object-contain" />
           ) : (
             <div className="grid aspect-[3/2] w-full place-items-center rounded-lg border border-dashed border-zinc-300 text-sm text-zinc-500">
               No image selected

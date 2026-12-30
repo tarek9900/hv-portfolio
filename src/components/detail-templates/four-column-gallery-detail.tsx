@@ -1,3 +1,4 @@
+import { ArtworkPhoto } from "@/components/artwork-photo";
 import { normalizeImagePath } from "@/lib/portfolio-store";
 
 type FourColumnGalleryDetailProps = {
@@ -16,7 +17,7 @@ export function FourColumnGalleryDetail({ title, images }: FourColumnGalleryDeta
             <div key={`${image}-${index}`} className="single-item">
               <div className="pro-img">
                 <a data-fancybox={fancyboxGroup} href={normalizeImagePath(image)}>
-                  <img src={normalizeImagePath(image)} alt={`${title} ${index + 1}`} />
+                  <ArtworkPhoto sizes="(max-width: 575px) 100vw, (max-width: 991px) 50vw, 400px" src={normalizeImagePath(image)} alt={`${title} ${index + 1}`} />
                 </a>
               </div>
             </div>

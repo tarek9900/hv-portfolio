@@ -1,3 +1,4 @@
+import { ArtworkPhoto } from "@/components/artwork-photo";
 import { artworkDetailPath, readHomePhotos, readPortfolioItems, normalizeImagePath } from "@/lib/portfolio-store";
 import { LegacyFooter, LegacyHeader, LegacySearchPanel } from "@/components/legacy-shell";
 
@@ -21,7 +22,10 @@ export default async function HomePage() {
             if (!project) return null;
             return (
               <a key={index} href={artworkDetailPath(project)}>
-                <img src={normalizeImagePath(image)} alt={project.title} loading={index < 3 ? "eager" : "lazy"} />
+                <ArtworkPhoto
+                  sizes={index === 0 || index % 3 === 2 ? "100vw" : "(max-width: 575px) 100vw, 50vw"}
+                  src={normalizeImagePath(image)} alt={project.title} loading={index === 0 ? "eager" : "lazy"}
+                />
               </a>
             );
           })}

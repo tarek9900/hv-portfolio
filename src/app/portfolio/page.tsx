@@ -1,3 +1,4 @@
+import { ArtworkPhoto } from "@/components/artwork-photo";
 import { LegacyFooter, LegacyHeader, LegacySearchPanel } from "@/components/legacy-shell";
 import { artworkDetailPath, getPortfolioItems, normalizeImagePath } from "@/lib/portfolio-store";
 
@@ -78,7 +79,7 @@ export default async function PortfolioPage({
                   >
                     <div className="pro-img">
                       <a href={detailHref}>
-                        <img src={normalizeImagePath(item.hero_image || item.thumbnail || item.media?.[0] || "")} alt={item.title} />
+                        <ArtworkPhoto sizes="(max-width: 575px) 100vw, (max-width: 991px) 50vw, 400px" src={normalizeImagePath(item.hero_image || item.thumbnail || item.media?.[0] || "")} alt={item.title} />
                       </a>
                     </div>
                     <div className="pro-content-hover">

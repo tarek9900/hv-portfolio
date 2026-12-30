@@ -1,5 +1,6 @@
 "use client";
 
+import { ArtworkPhoto } from "@/components/artwork-photo";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { ArtworkColumnLayout, ArtworkDisplayType, ArtworkItem } from "@/lib/types";
@@ -91,7 +92,7 @@ function ProjectPhotos({ item }: { item: ArtworkItem }) {
   return (
     <div className="mt-3 grid grid-cols-4 gap-2">
       {samples.map((src, index) => (
-        <img
+        <ArtworkPhoto
           key={src}
           src={src}
           alt={`${item.title} preview ${index + 1}`}
@@ -179,7 +180,7 @@ function MediaReorderList({
           onDragEnd={() => setDragIndex(null)}
           className="rounded-xl border border-zinc-200 bg-white p-2 shadow-sm"
         >
-          <img src={normalizeImagePath(src)} alt={`Media ${index + 1}`} className="h-40 w-full object-contain" />
+          <ArtworkPhoto src={normalizeImagePath(src)} alt={`Media ${index + 1}`} className="h-40 w-full object-contain" />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className={`text-xs ${heroImage === src ? "font-semibold text-emerald-700" : "text-zinc-500"}`}>
               {heroImage === src ? "Hero image" : "Drag to reorder"}
@@ -228,7 +229,7 @@ function PreviewPanel({ draft }: { draft: ProjectDraft }) {
           >
             {media.length > 0 ? (
               media.map((src, index) => (
-                <img
+                <ArtworkPhoto
                   key={`${src}-${index}`}
                   src={normalizeImagePath(src)}
                   alt={`Grid ${index + 1}`}
@@ -249,7 +250,7 @@ function PreviewPanel({ draft }: { draft: ProjectDraft }) {
           {draft.displayType === "single" ? (
             <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-2">
               {draft.media[0] ? (
-                <img src={normalizeImagePath(draft.media[0])} alt="Featured" className="h-56 w-full object-contain" />
+                <ArtworkPhoto src={normalizeImagePath(draft.media[0])} alt="Featured" className="h-56 w-full object-contain" />
               ) : (
                 <div className="h-56 rounded-md border border-dashed border-zinc-300 text-sm text-zinc-500 grid place-items-center">No featured image</div>
               )}
@@ -258,7 +259,7 @@ function PreviewPanel({ draft }: { draft: ProjectDraft }) {
             <div className="flex gap-2 overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50 p-2">
               {draft.media.length > 0 ? (
                 draft.media.map((src, index) => (
-                  <img key={`${src}-${index}`} src={normalizeImagePath(src)} alt={`Slide ${index + 1}`} className="h-40 w-52 flex-none object-contain" />
+                  <ArtworkPhoto key={`${src}-${index}`} src={normalizeImagePath(src)} alt={`Slide ${index + 1}`} className="h-40 w-52 flex-none object-contain" />
                 ))
               ) : (
                 <div className="h-40 w-full rounded-md border border-dashed border-zinc-300 text-sm text-zinc-500 grid place-items-center">No carousel images</div>
