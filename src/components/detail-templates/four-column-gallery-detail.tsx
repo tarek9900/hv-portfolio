@@ -10,7 +10,7 @@ export function FourColumnGalleryDetail({ title, images }: FourColumnGalleryDeta
   const fancyboxGroup = `gallery-${title || "project"}`;
 
   return (
-    <div className="portfolio-area ptb-80" style={{ paddingBottom: "100px" }}>
+    <div className="portfolio-area ptb-80">
       <div className="container">
         <div className="iamge-loaded-active margin-minus-7 four-column hover-st3 fix">
           {images.map((image, index) => (

@@ -15,7 +15,7 @@ export function SinglePhotoDetail({ title, images }: SinglePhotoDetailProps) {
   }
 
   return (
-    <div className="portfolio-area ptb-80" style={{ paddingBottom: "100px" }}>
+    <div className="portfolio-area ptb-80">
       <div className="container">
         <div className="single-item">
           <div className="pro-img">

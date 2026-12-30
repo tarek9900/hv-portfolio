@@ -56,7 +56,7 @@ export default async function PortfolioDetailPage({ params, searchParams }: Deta
       <LegacyHeader />
       <LegacySearchPanel />
 
-      <main className="site-main">
+      <main className="site-main artwork-detail">
         <div className="container" style={{ paddingTop: "28px" }}>
           <div style={{ marginBottom: "14px" }}>
             <a href={filterBackHref(query.filter)} style={{ fontSize: "15px" }}>
@@ -66,9 +66,9 @@ export default async function PortfolioDetailPage({ params, searchParams }: Deta
         </div>
 
         {renderTemplate(item)}
-        {item.description && (
-          <div className="container">
-            <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{item.description}</p>
+        {item.description?.trim() && (
+          <div className="container artwork-description">
+            <p>{item.description.trim()}</p>
           </div>
         )}
       </main>
