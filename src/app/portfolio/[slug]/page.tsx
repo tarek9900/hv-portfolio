@@ -52,7 +52,7 @@ export default async function PortfolioDetailPage({ params, searchParams }: Deta
   }
 
   return (
-    <div className="wrapper site-shell">
+    <div className="wrapper site-shell artwork-page">
       <LegacyHeader />
       <LegacySearchPanel />
 

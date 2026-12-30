@@ -1,3 +1,4 @@
+import { HeaderMenu } from "./header-menu";
 import { CSSProperties } from "react";
 
 export function normalizeHref(href: string): string {
@@ -30,8 +31,8 @@ export function LegacyHeader() {
   return (
     <header id="sticky-header" className="header-area header-page homest5">
       <div className="container-fluid pl-30 pr-30">
-        <div className="row mega-header">
-          <div className="col-lg-4 col-md-3 col-xs-3">
+        <div className="mega-header artwork-header">
+          <div className="header-brand">
             <div className="logo">
               <a href="/">
                 <img
@@ -43,25 +44,7 @@ export function LegacyHeader() {
               </a>
             </div>
           </div>
-          <div className="col-lg-8 col-md-9 d-none d-lg-block">
-            <div className="main-menu-middel">
-              <nav id="primary-menu" className="show-menu">
-                <ul className="main-menu text-right">
-                  <li>
-                    <a href="/portfolio">Portfolio</a>
-                  </li>
-                  <li>
-                    <a href="/contact">Contact</a>
-                  </li>
-                </ul>
-              </nav>
-              <div className="top-right-btn pull-right">
-                <button className="menu-toggle" type="button">
-                  <i className="icon ion-md-menu" />
-                </button>
-              </div>
-            </div>
-          </div>
+          <HeaderMenu />
         </div>
       </div>
     </header>

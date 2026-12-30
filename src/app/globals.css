@@ -714,3 +714,55 @@ body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+.site-shell.artwork-page {
+  min-height: auto;
+}
+
+.artwork-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.artwork-header .menu-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  color: #222;
+  cursor: pointer;
+}
+
+.header-menu {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+
+.header-page .header-menu #primary-menu {
+  width: auto;
+  right: 0;
+}
+
+@media (max-width: 991px) {
+  .header-page .header-menu #primary-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 180px;
+    background: white;
+    z-index: 20;
+  }
+
+  .header-menu .main-menu > li {
+    display: block;
+    float: none;
+  }
+
+  .header-page .header-menu .main-menu > li > a {
+    display: block;
+    padding: 12px 20px;
+  }
+}
